@@ -184,7 +184,7 @@
         .ss-aurora { position: absolute; inset: -25%; background: conic-gradient(from 0deg, rgba(52,211,153,.55), rgba(96,165,250,.55), rgba(232,121,249,.55), rgba(251,191,36,.45), rgba(52,211,153,.55)); filter: blur(14px); animation: ss-spin 9s linear infinite; mix-blend-mode: screen; opacity: .75; }
         .ss-star { position: absolute; left: var(--x); top: var(--y); width: calc(var(--ss, 150px) * .028 + 1px); height: calc(var(--ss, 150px) * .028 + 1px); background: #fff; border-radius: 50%; animation: ss-twinkle 1.6s ease-in-out infinite; animation-delay: var(--d); box-shadow: 0 0 6px #fff; }
         .ss-flake { position: absolute; top: -14%; left: var(--x); font-size: calc(var(--ss, 150px) * .09); color: #fff; opacity: .95; animation: ss-fall 3.4s linear infinite; animation-delay: var(--d); z-index: 3; }
-        .ss-fly { position: absolute; top: 14%; left: -30%; font-size: calc(var(--ss, 150px) * .2); animation: ss-fly 5.5s linear infinite; z-index: 2; }
+        .ss-fly { position: absolute; top: 14%; left: -30%; width: calc(var(--ss, 150px) * .3); animation: ss-fly 5.5s linear infinite; z-index: 2; }
         .ss-hero { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: calc(var(--ss, 150px) * .5); z-index: 4; animation: ss-float 2.2s ease-in-out infinite; filter: drop-shadow(0 0 10px #fde68a); }
         .ss-shine { position: absolute; inset: 0; z-index: 5; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.55) 50%, transparent 65%); transform: translateX(-130%); animation: ss-shine 3.4s ease-in-out infinite; }
         .ss-band { position: absolute; left: 0; right: 0; bottom: 0; z-index: 6; text-align: center; font-weight: 800; letter-spacing: .08em; font-size: calc(var(--ss, 150px) * .08); padding: 2px 0; color: #78350f; background: linear-gradient(90deg, #fbbf24, #fde68a, #fbbf24); }
@@ -1498,29 +1498,137 @@
             { id: 50, name: "Trofeo Supremo del Laboratorio", emoji: "🏆👑✨", unlocked: false, desc: "¡La Maestra Suprema!" }
         ];
 
-        // ÁLBUM DE 20 HUECOS que se van llenando EN ORDEN (1º, 2º, 3º...).
-        // Con tema navideño: navideña, normal, navideña, normal... y el trofeo al final.
-        // Con CHRISTMAS_THEME = false: solo normales (y el trofeo al final).
-        const ALBUM_SIZE = 20;
-        const pickSpread = (arr, n) => Array.from({ length: n }, (_, i) => arr[Math.floor(i * arr.length / n)]);
-        const trofeoFinal = allMagicalStickers.find(s => s.id === 50);
-        const normalStickers = allMagicalStickers.filter(s => !s.xmas && s.id !== 50);
-        const xmasStickers = [41, 51, 42, 44, 63, 45, 43, 46, 49, 47].map(id => allMagicalStickers.find(s => s.id === id));
-        const magicalStickers = [];
-        if (CHRISTMAS_THEME) {
-            const normales = pickSpread(normalStickers, ALBUM_SIZE - 1 - xmasStickers.length);
-            xmasStickers.forEach((x, i) => { magicalStickers.push(x); if (normales[i]) magicalStickers.push(normales[i]); });
-        } else {
-            magicalStickers.push(...pickSpread(normalStickers, ALBUM_SIZE - 1));
+        // ===== DIBUJO DE LAS PEGATINAS (ilustraciones SVG, no emojis) =====
+        // Look: [color principal, fondo 1, fondo 2, orejas, boca, accesorio, manchas]
+        const STICKER_LOOK = {
+            1: ['#fb923c', '#1e3a8a', '#38bdf8', 'cat', 'smile', 'rocket', null],
+            2: ['#f5f3ff', '#fbcfe8', '#c084fc', 'horn', 'tongue', 'flower', null],
+            3: ['#4ade80', '#d9f99d', '#65a30d', 'spikes', 'open', 'sparkles', null],
+            4: ['#f472b6', '#bae6fd', '#0ea5e9', 'none', 'smile', 'party', null],
+            5: ['#f97316', '#312e81', '#7c3aed', 'cat', 'smile', 'star', null],
+            6: ['#22c55e', '#bbf7d0', '#16a34a', 'round', 'open', 'crown', null],
+            7: ['#94a3b8', '#0f172a', '#475569', 'none', 'smile', 'star', null],
+            8: ['#a78bfa', '#fde68a', '#f472b6', 'round', 'tongue', 'heart', null],
+            9: ['#fbcfe8', '#ddd6fe', '#f0abfc', 'none', 'smile', 'wand', null],
+            10: ['#f8fafc', '#d1fae5', '#34d399', 'round', 'smile', 'glasses', '#1e1b4b'],
+            11: ['#1e293b', '#bae6fd', '#38bdf8', 'none', 'smile', 'headphones', null],
+            12: ['#92400e', '#fef3c7', '#d97706', 'cat', 'smile', 'glasses', null],
+            13: ['#cbd5e1', '#fce7f3', '#f9a8d4', 'round', 'smile', 'party', null],
+            14: ['#65a30d', '#cffafe', '#22d3ee', 'none', 'smile', 'star', null],
+            15: ['#f59e0b', '#fee2e2', '#f87171', 'cat', 'open', 'sparkles', '#78350f'],
+            16: ['#60a5fa', '#a5f3fc', '#0891b2', 'none', 'smile', 'notes', null],
+            17: ['#f0abfc', '#fef9c3', '#fbbf24', 'round', 'smile', 'flower', null],
+            18: ['#e2e8f0', '#1f2937', '#be185d', 'bunny', 'open', 'headphones', null],
+            19: ['#eab308', '#fef08a', '#ca8a04', 'round', 'wink', 'cookie', null],
+            20: ['#fde68a', '#1e1b4b', '#4c1d95', 'none', 'smile', 'crown', null],
+            21: ['#d6a16b', '#fecaca', '#ef4444', 'round', 'open', 'bow', null],
+            22: ['#9ca3af', '#dbeafe', '#93c5fd', 'round', 'wink', 'sparkles', null],
+            23: ['#f8fafc', '#ede9fe', '#a78bfa', 'horn', 'smile', 'star', '#334155'],
+            24: ['#22c55e', '#cffafe', '#0e7490', 'none', 'open', 'bow', '#f97316'],
+            25: ['#a5b4fc', '#fbcfe8', '#a855f7', 'round', 'smile', 'flower', null],
+            26: ['#f1f5f9', '#e0f2fe', '#7dd3fc', 'round', 'smile', 'scarf', null],
+            27: ['#fb923c', '#fde68a', '#fb7185', 'cat', 'tongue', 'party', null],
+            28: ['#cbd5e1', '#c4b5fd', '#6d28d9', 'none', 'smile', 'crown', null],
+            29: ['#38bdf8', '#0c4a6e', '#0284c7', 'none', 'open', 'rocket', null],
+            30: ['#fde047', '#1e1b4b', '#312e81', 'none', 'smile', 'sparkles', null],
+            31: ['#fb923c', '#134e4a', '#0f766e', 'none', 'smile', 'star', '#c2410c'],
+            32: ['#facc15', '#ecfccb', '#84cc16', 'round', 'smile', 'flower', null],
+            33: ['#fbcfe8', '#bbf7d0', '#059669', 'none', 'smile', 'flower', null],
+            34: ['#fcd9b6', '#fef3c7', '#16a34a', 'cat', 'smile', 'bow', null],
+            35: ['#67e8f9', '#a5f3fc', '#6366f1', 'none', 'open', 'notes', null],
+            36: ['#dc2626', '#fed7aa', '#ea580c', 'spikes', 'open', 'sparkles', null],
+            37: ['#f59e0b', '#7f1d1d', '#f97316', 'spikes', 'smile', 'crown', null],
+            38: ['#92400e', '#fef08a', '#eab308', 'none', 'smile', 'sparkles', null],
+            39: ['#6d28d9', '#1e1b4b', '#7c3aed', 'none', 'smile', 'party', null],
+            40: ['#fef3c7', '#fbcfe8', '#a78bfa', 'round', 'smile', 'wand', null],
+            41: ['#b45309', '#bfdbfe', '#60a5fa', 'round', 'smile', 'antlers', null],
+            42: ['#fcd9b6', '#1e3a8a', '#0f172a', 'none', 'smile', 'santa', null],
+            43: ['#d97706', '#fef3c7', '#fb923c', 'none', 'smile', 'cookie', null],
+            44: ['#16a34a', '#dcfce7', '#22c55e', 'spikes', 'smile', 'star', null],
+            45: ['#f8fafc', '#bae6fd', '#7dd3fc', 'none', 'smile', 'scarf', null],
+            46: ['#fcd9b6', '#fee2e2', '#f87171', 'cat', 'smile', 'santa', null],
+            47: ['#facc15', '#fef9c3', '#fde047', 'none', 'open', 'notes', null],
+            49: ['#f472b6', '#fce7f3', '#f9a8d4', 'round', 'smile', 'gift', null],
+            51: ['#fcd9b6', '#991b1b', '#dc2626', 'none', 'open', 'santa', null],
+            63: ['#d97706', '#fef3c7', '#f59e0b', 'none', 'smile', 'snow', null],
+            50: ['#fbbf24', '#fef08a', '#f59e0b', 'none', 'smile', 'trophy', null]
+        };
+        const INK = '#1e1b4b';
+        const starPts = (cx, cy, R, r) => {
+            let d = '';
+            for (let i = 0; i < 10; i++) {
+                const a = -Math.PI / 2 + i * Math.PI / 5, rad = i % 2 ? r : R;
+                d += (i ? 'L' : 'M') + (cx + rad * Math.cos(a)).toFixed(1) + ' ' + (cy + rad * Math.sin(a)).toFixed(1);
+            }
+            return d + 'Z';
+        };
+        const starSVG = (cx, cy, R, r, f) => `<path d="${starPts(cx, cy, R, r)}" fill="${f}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>`;
+        const EARS = {
+            cat: c => `<path d="M50 98 L54 36 L96 72 Z" fill="${c}"/><path d="M150 98 L146 36 L104 72 Z" fill="${c}"/><path d="M62 84 L64 56 L84 74 Z" fill="#fbcfe8"/><path d="M138 84 L136 56 L116 74 Z" fill="#fbcfe8"/>`,
+            round: c => `<circle cx="52" cy="84" r="22" fill="${c}"/><circle cx="148" cy="84" r="22" fill="${c}"/><circle cx="52" cy="84" r="10" fill="#fbcfe8"/><circle cx="148" cy="84" r="10" fill="#fbcfe8"/>`,
+            bunny: c => `<ellipse cx="78" cy="44" rx="15" ry="42" fill="${c}"/><ellipse cx="122" cy="44" rx="15" ry="42" fill="${c}"/><ellipse cx="78" cy="48" rx="7" ry="31" fill="#fbcfe8"/><ellipse cx="122" cy="48" rx="7" ry="31" fill="#fbcfe8"/>`,
+            horn: c => `<path d="M100 8 L91 70 L109 70 Z" fill="#fde68a" stroke="#f59e0b" stroke-width="2" stroke-linejoin="round"/><path d="M46 92 L38 58 L72 80 Z" fill="${c}"/><path d="M154 92 L162 58 L128 80 Z" fill="${c}"/>`,
+            spikes: c => `<path d="M70 72 L56 40 L92 62 Z" fill="${c}"/><path d="M100 62 L100 26 L116 62 Z" fill="${c}"/><path d="M130 72 L144 40 L108 62 Z" fill="${c}"/>`,
+            none: () => ''
+        };
+        const MOUTHS = {
+            smile: `<path d="M89 130 Q100 141 111 130" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`,
+            wink: `<path d="M89 130 Q100 141 111 130" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>`,
+            open: `<path d="M86 128 Q100 152 114 128 Z" fill="#9f1239"/>`,
+            tongue: `<path d="M89 128 Q100 140 111 128" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round"/><path d="M96 134 Q100 150 106 134 Z" fill="#fb7185"/>`
+        };
+        const ACCS = {
+            crown: `<path d="M66 54 L72 24 L88 42 L100 16 L112 42 L128 24 L134 54 Z" fill="#fbbf24" stroke="#b45309" stroke-width="3" stroke-linejoin="round"/><circle cx="100" cy="16" r="4" fill="#f43f5e"/><circle cx="72" cy="24" r="3" fill="#60a5fa"/><circle cx="128" cy="24" r="3" fill="#60a5fa"/>`,
+            santa: `<path d="M50 70 Q100 -14 150 70 Z" fill="#dc2626"/><rect x="44" y="60" width="112" height="18" rx="9" fill="#fff"/><circle cx="150" cy="66" r="11" fill="#fff"/>`,
+            party: `<path d="M72 60 L100 4 L128 60 Z" fill="#a855f7"/><path d="M82 40 H118 M78 52 H122" stroke="#fde047" stroke-width="5"/><circle cx="100" cy="4" r="7" fill="#fde047"/>`,
+            bow: `<path d="M120 66 L146 48 L146 84 Z M120 66 L94 48 L94 84 Z" fill="#f472b6" stroke="#be185d" stroke-width="2" stroke-linejoin="round"/><circle cx="120" cy="66" r="7" fill="#be185d"/>`,
+            headphones: `<path d="M32 110 Q32 30 100 30 Q168 30 168 110" fill="none" stroke="#334155" stroke-width="9" stroke-linecap="round"/><rect x="22" y="96" width="22" height="36" rx="9" fill="#6366f1"/><rect x="156" y="96" width="22" height="36" rx="9" fill="#6366f1"/>`,
+            glasses: `<g fill="none" stroke="${INK}" stroke-width="4"><circle cx="76" cy="106" r="17" fill="rgba(255,255,255,.25)"/><circle cx="124" cy="106" r="17" fill="rgba(255,255,255,.25)"/><path d="M93 104 Q100 98 107 104"/></g>`,
+            flower: `<g transform="translate(150 62)">${[[0, -10], [10, -3], [6, 9], [-6, 9], [-10, -3]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7" fill="#f9a8d4"/>`).join('')}<circle r="6" fill="#fde047"/></g>`,
+            star: starSVG(34, 40, 18, 8, '#fde047'),
+            heart: `<path d="M164 30 C156 14 136 18 140 32 C142 40 164 52 164 52 C164 52 186 40 188 32 C192 18 172 14 164 30 Z" fill="#f43f5e" stroke="#fff" stroke-width="2"/>`,
+            rocket: `<g transform="translate(164 160) rotate(35)"><path d="M0 -34 Q14 -14 14 12 L-14 12 Q-14 -14 0 -34 Z" fill="#e2e8f0" stroke="#64748b" stroke-width="2"/><circle cy="-8" r="5" fill="#38bdf8" stroke="#334155" stroke-width="1.5"/><path d="M-14 6 L-24 18 L-14 16 Z M14 6 L24 18 L14 16 Z" fill="#ef4444"/><path d="M-6 12 Q0 38 6 12 Z" fill="#fb923c"/></g>`,
+            wand: `<line x1="150" y1="176" x2="178" y2="122" stroke="#92400e" stroke-width="5" stroke-linecap="round"/>${starSVG(180, 112, 16, 7, '#fde047')}`,
+            cookie: `<circle cx="36" cy="170" r="20" fill="#d97706" stroke="#92400e" stroke-width="2"/><circle cx="30" cy="164" r="3" fill="#78350f"/><circle cx="42" cy="176" r="3" fill="#78350f"/><circle cx="42" cy="162" r="2.5" fill="#78350f"/>`,
+            trophy: `<path d="M68 146 V118 Q68 94 100 94 Q132 94 132 118 V146 Z" fill="#fbbf24" stroke="#b45309" stroke-width="3"/><path d="M68 124 Q48 126 54 108 M132 124 Q152 126 146 108" fill="none" stroke="#b45309" stroke-width="5"/><rect x="92" y="146" width="16" height="12" fill="#b45309"/><rect x="78" y="158" width="44" height="10" rx="3" fill="#92400e"/>`,
+            notes: `<path d="M150 40 V14 L174 10 V36" fill="none" stroke="${INK}" stroke-width="3.5"/><circle cx="144" cy="42" r="7" fill="${INK}"/><circle cx="168" cy="38" r="7" fill="${INK}"/>`,
+            sparkles: starSVG(32, 52, 11, 4.5, '#fde047') + starSVG(170, 88, 9, 3.5, '#fff') + starSVG(36, 164, 9, 3.5, '#fff') + starSVG(170, 170, 13, 5, '#fde047'),
+            snow: `<g fill="#fff" opacity=".9">${[[24, 44], [178, 50], [170, 170], [26, 150], [100, 186]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4"/>`).join('')}</g>`,
+            scarf: `<path d="M56 136 Q100 160 144 136 L148 156 Q100 180 52 156 Z" fill="#ef4444"/><path d="M128 150 L136 184 L146 180 L140 148 Z" fill="#ef4444"/>`,
+            gift: `<rect x="138" y="150" width="42" height="34" rx="4" fill="#f43f5e" stroke="#9f1239" stroke-width="2"/><rect x="156" y="150" width="8" height="34" fill="#fde047"/><rect x="138" y="158" width="42" height="7" fill="#fde047"/>`,
+            antlers: `<path d="M74 66 L56 30 M62 48 L44 40 M68 56 L56 56 M126 66 L144 30 M138 48 L156 40 M132 56 L144 56" fill="none" stroke="#78350f" stroke-width="5" stroke-linecap="round"/><circle cx="100" cy="122" r="8" fill="#ef4444"/>`
+        };
+        function stickerBody(look) {
+            const [c, , , ear, mouth, acc, spot] = look;
+            return `${EARS[ear](c)}<ellipse cx="100" cy="112" rx="62" ry="56" fill="${c}"/>${spot ? `<circle cx="134" cy="84" r="13" fill="${spot}" opacity=".55"/><circle cx="68" cy="150" r="9" fill="${spot}" opacity=".55"/>` : ''}<ellipse cx="100" cy="134" rx="32" ry="20" fill="#fff" opacity=".5"/>${mouth === 'wink' ? `<path d="M64 106 Q76 94 88 106" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linecap="round"/>` : `<circle cx="76" cy="106" r="10" fill="${INK}"/><circle cx="79.5" cy="102" r="3.6" fill="#fff"/>`}<circle cx="124" cy="106" r="10" fill="${INK}"/><circle cx="127.5" cy="102" r="3.6" fill="#fff"/><circle cx="58" cy="126" r="8" fill="#f9a8d4" opacity=".8"/><circle cx="142" cy="126" r="8" fill="#f9a8d4" opacity=".8"/><ellipse cx="100" cy="118" rx="5" ry="3.5" fill="${INK}"/>${MOUTHS[mouth]}${ACCS[acc] || ''}`;
         }
-        magicalStickers.push(trofeoFinal);
+        function stickerSVG(s, px) {
+            const [, bg0, bg1] = s.look;
+            const size = px ? `width="${px}" height="${px}"` : 'width="100%" height="100%"';
+            const deco = [0, 1, 2].map(i => `<circle cx="${30 + (s.id * 37 + i * 61) % 140}" cy="${30 + (s.id * 53 + i * 47) % 120}" r="${5 + i * 3}" fill="#fff" opacity=".2"/>`).join('');
+            return `<svg viewBox="0 0 200 200" ${size} style="display:block;margin:0 auto;filter:drop-shadow(0 4px 4px rgba(0,0,0,.25))"><defs><linearGradient id="gs${s.id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${bg0}"/><stop offset="1" stop-color="${bg1}"/></linearGradient></defs><rect x="6" y="6" width="188" height="188" rx="44" fill="#fff"/><rect x="16" y="16" width="168" height="168" rx="36" fill="url(#gs${s.id})"/>${deco}${stickerBody(s.look)}<path d="M34 62 Q44 36 74 28" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".55"/></svg>`;
+        }
+        allMagicalStickers.forEach(s => s.look = STICKER_LOOK[s.id]);
+
+        // ÁLBUM DE 20 HUECOS: cada sesión se elige un lote al azar; las pegatinas se desbloquean en orden aleatorio. El trofeo va siempre el último.
+        const ALBUM_SIZE = 20;
+        const trofeoFinal = allMagicalStickers.find(s => s.id === 50);
+        let magicalStickers = [];
+        function buildAlbum() {
+            const pool = allMagicalStickers.filter(s => s.id !== 50 && (CHRISTMAS_THEME || !s.xmas));
+            for (let i = pool.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [pool[i], pool[j]] = [pool[j], pool[i]];
+            }
+            magicalStickers = [...pool.slice(0, ALBUM_SIZE - 1), trofeoFinal];
+        }
 
         // Una pegatina nueva cada X aciertos de la alumna (cambia aquí el número si quieres otro ritmo)
         const ACIERTOS_POR_PEGATINA = 5;
 
         // ===== SÚPER PEGATINA ANIMADA (incentivo para pasar por TODOS los juegos) =====
         // Se consigue al hacer PARTIDAS_POR_JUEGO aciertos en cada uno de los 8 juegos de la sesión.
-        const PARTIDAS_POR_JUEGO = 5;
+        const PARTIDAS_POR_JUEGO = 3;
         const MODOS_PASAPORTE = [
             { mode: 1, emoji: '🚀', name: 'Palabras Locas' },
             { mode: 2, emoji: '🎯', name: 'Superreto' },
@@ -1534,17 +1642,22 @@
         let progresoModos = {};
         let superConseguida = false;
         let regularesPendientes = 0;
-        const SUPER_STICKER = CHRISTMAS_THEME
-            ? { id: 'super', animated: true, name: 'Rudolph de las Auroras', emoji: '🦌', fly: '🛷', flake: '❄', desc: '¡Has jugado a TODOS los juegos del Laboratorio! Eres una Maestra Mágica.' }
-            : { id: 'super', animated: true, name: 'Cohete Estelar', emoji: '🚀', fly: '☄️', flake: '✨', desc: '¡Has jugado a TODOS los juegos del Laboratorio! Eres una Maestra Mágica.' };
+        const SUPER_POOL = [
+            { id: 'super', animated: true, name: 'Rudolph de las Auroras', look: ['#b45309', '#1e3a8a', '#60a5fa', 'round', 'smile', 'antlers', null], fly: '#fde68a', desc: '¡Has jugado a TODOS los juegos del Laboratorio! Eres una Maestra Mágica.' },
+            { id: 'super', animated: true, name: 'Cohete Estelar', look: ['#38bdf8', '#0c4a6e', '#0284c7', 'none', 'open', 'rocket', null], fly: '#fb923c', desc: '¡Has jugado a TODOS los juegos del Laboratorio! Eres una Maestra Mágica.' },
+            { id: 'super', animated: true, name: 'Unicornio Arcoíris', look: ['#f5f3ff', '#fbcfe8', '#c084fc', 'horn', 'tongue', 'flower', null], fly: '#f0abfc', desc: '¡Has jugado a TODOS los juegos del Laboratorio! Eres una Maestra Mágica.' },
+            { id: 'super', animated: true, name: 'Dragón Dorado', look: ['#f59e0b', '#7f1d1d', '#f97316', 'spikes', 'open', 'crown', null], fly: '#fde047', desc: '¡Has jugado a TODOS los juegos del Laboratorio! Eres una Maestra Mágica.' }
+        ];
+        let SUPER_STICKER = null;
 
         function superStickerHTML(size) {
             const s = SUPER_STICKER;
             let stars = '', flakes = '';
             for (let i = 0; i < 14; i++) stars += `<i class="ss-star" style="--x:${(i * 37 + 7) % 92}%;--y:${(i * 53 + 5) % 62}%;--d:${(i % 7) * 0.23}s"></i>`;
-            for (let i = 0; i < 7; i++) flakes += `<b class="ss-flake" style="--x:${(i * 15 + 4) % 90}%;--d:${i * 0.5}s">${s.flake}</b>`;
+            for (let i = 0; i < 7; i++) flakes += `<b class="ss-flake" style="--x:${(i * 15 + 4) % 90}%;--d:${i * 0.5}s">❄</b>`;
             const sz = size ? `--ss:${size}px;` : '';
-            return `<div class="super-sticker" style="${sz}"><div class="ss-aurora"></div>${stars}${flakes}<span class="ss-fly">${s.fly}</span><div class="ss-hero">${s.emoji}</div><div class="ss-shine"></div><div class="ss-band">★ ESPECIAL ★</div></div>`;
+            const comet = `<svg viewBox="0 0 60 30" style="width:100%;height:auto;display:block"><path d="M4 15 Q30 4 56 15 Q30 26 4 15 Z" fill="${s.fly}"/><circle cx="54" cy="15" r="5" fill="#fff"/></svg>`;
+            return `<div class="super-sticker" style="${sz}"><div class="ss-aurora"></div>${stars}${flakes}<span class="ss-fly">${comet}</span><div class="ss-hero"><svg viewBox="0 0 200 200" style="width:80%;height:80%;overflow:visible">${stickerBody(s.look)}</svg></div><div class="ss-shine"></div><div class="ss-band">★ ESPECIAL ★</div></div>`;
         }
 
         function pasaporteCompleto() {
@@ -1610,7 +1723,9 @@
 
         // Al empezar cada sesión, el hueco 1 del álbum viene de regalo
         function initSessionStickers() {
+            buildAlbum();
             magicalStickers.forEach(s => s.unlocked = false);
+            SUPER_STICKER = SUPER_POOL[Math.floor(Math.random() * SUPER_POOL.length)];
             magicalStickers[0].unlocked = true;
             progresoModos = {};
             superConseguida = false;
@@ -1915,7 +2030,8 @@
                 superConseguida = true;
                 newlyUnlocked = SUPER_STICKER;
             } else if (regularesPendientes > 0) {
-                const next = magicalStickers.find(s => !s.unlocked);
+                const pool = magicalStickers.filter(s => !s.unlocked && s.id !== 50);
+                const next = pool.length ? pool[Math.floor(Math.random() * pool.length)] : magicalStickers.find(s => !s.unlocked);
                 if (next) { next.unlocked = true; newlyUnlocked = next; regularesPendientes--; }
                 else regularesPendientes = 0;
             }
@@ -1961,7 +2077,7 @@
                 if (sticker.unlocked) {
                     card.className = "bg-white border-2 border-amber-300 rounded-2xl p-2.5 flex flex-col items-center justify-center shadow-md transform hover:scale-105 transition cursor-pointer";
                     card.innerHTML = `
-                        <span class="text-3xl mb-1">${sticker.emoji}</span>
+                        <div class="w-16 h-16 mb-1">${stickerSVG(sticker)}</div>
                         <span class="title-font text-[11px] text-amber-900 font-bold text-center">${sticker.name}</span>
                         <span class="text-[9px] text-emerald-600 mt-0.5 font-semibold">¡Desbloqueada!</span>
                     `;
@@ -1985,7 +2101,7 @@
             const name = document.getElementById('detail-sticker-name');
             const desc = document.getElementById('detail-sticker-desc');
 
-            if (emoji) { if (sticker.animated) emoji.innerHTML = superStickerHTML(190); else emoji.innerText = sticker.emoji; }
+            if (emoji) { if (sticker.animated) emoji.innerHTML = superStickerHTML(190); else emoji.innerHTML = stickerSVG(sticker, 170); }
             if (name) name.innerText = sticker.name;
             if (desc) desc.innerText = sticker.desc;
 
@@ -2516,7 +2632,7 @@
                     showCustomToast(`🏅 ¡Pasaporte completo! Súper Pegatina: ${newSticker.name}`);
                     lanzarConfeti();
                 } else {
-                    if (stickerEmoji) { stickerEmoji.classList.add('animate-bounce'); stickerEmoji.innerText = newSticker.emoji; }
+                    if (stickerEmoji) { stickerEmoji.classList.add('animate-bounce'); stickerEmoji.innerHTML = stickerSVG(newSticker, 110); }
                     if (rewardTitle) rewardTitle.innerText = '🎁 ¡Nueva pegatina mágica!';
                     showCustomToast(`🎉 ¡Has conseguido una nueva pegatina: ${newSticker.name}!`);
                 }
